@@ -14,7 +14,7 @@ hero = dict(title="هلال · بانر المناسبة", icon="sicon-moon", na
 ticker = dict(title="هلال · شريط الإعلانات", icon="sicon-megaphone", name="hilal-ticker", fields=ENGINE() + [
     SW("auto_line", "🧠 أضف تهنئة المناسبة الحالية تلقائياً", True),
     COLL("messages", "الرسائل", [ICON("icon", "الأيقونة", "sparkle"), T("text", "الرسالة", "رسالة جديدة", mx=120), T("coupon", "كود (اختياري)", ml=False, mx=30), URL("link", "رابط (اختياري)")],
-         [{"icon": ICONV("truck"), "text": "شحن مجاني للطلبات فوق 200 ر.س"}, {"icon": ICONV("gift"), "text": "تغليف هدايا مجاني لكل الطلبات"}, {"icon": ICONV("lock"), "text": "دفع آمن بمدى وApple Pay وتقسيط"}], mx=12, item="رسالة"),
+         [{"icon": ICONV("truck"), "text": "مثال: اكتب هنا عرض الشحن في متجرك"}, {"icon": ICONV("gift"), "text": "مثال: اكتب هنا ميزة متجرك"}, {"icon": ICONV("lock"), "text": "دفع آمن بمدى وApple Pay وتقسيط"}], mx=12, item="رسالة"),
     RADIO("motion", "طريقة العرض", [("marquee", "نص متحرك مستمر"), ("rotate", "رسالة تلو الأخرى"), ("static", "ثابت")]), NUM("speed", "مدة الدورة (ثانية)", 30, 6, 90), NUM("rotate_every", "مدة كل رسالة في وضع التبديل (ثانية)", 4, 2, 15),
     RADIO("position", "المكان", [("static", "داخل الصفحة"), ("sticky", "ثابت أعلى الشاشة")]), SW("closable", "زر إغلاق", True), NUM("remember_days", "لا يظهر بعد الإغلاق لمدة (أيام)", 1, 0, 30)] + PAL() + DESIGN())
 countdown = dict(title="هلال · عدّاد العروض", icon="sicon-time", name="hilal-countdown", fields=ENGINE() + [
