@@ -1,29 +1,40 @@
-import { css, html, LitElement } from 'lit';
-import { property, state } from 'lit/decorators.js';
-import { base } from '../../shared/styles';
-import { card, cardCss } from '../../shared/card';
-import { occ, occCss } from '../../shared/occasion';
-import { Prod, products, localizedString } from '../../shared/salla';
+import { css, html, nothing } from 'lit';
+import { state } from 'lit/decorators.js';
+import { Smart } from '../../shared/ui';
+import { L, opt, num, bool, t, money, smart, type Prod } from '../../shared/salla';
+import { rank } from '../../shared/memory';
+import { pick, copy, palette } from '../../shared/hilal';
 
-/** Occasion offers: chosen products in a festive frame, with the best deal auto-highlighted. */
-export default class HilalOffers extends LitElement {
-  @property({ type: Object }) config?: { occasion?: unknown; title?: unknown; subtitle?: unknown; products?: unknown; ribbon?: unknown };
-  @state() private list: Prod[] | null = null;
-  private seq = 0;
-  static styles = [base, cardCss, occCss, css`
-    .occ { border-radius: 30px; padding: clamp(24px, 4vw, 48px); }
-    .eyebrow { color: var(--o-acc); } .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; position: relative; z-index: 1; }
-    .pc .tag { background: var(--o-acc); color: #111; } .pc .btn { background: #111; } .best { outline: 2px solid var(--o-acc); outline-offset: 4px; border-radius: 22px; }
-    .hd { display: flex; justify-content: space-between; align-items: end; gap: 12px; flex-wrap: wrap; position: relative; z-index: 1; }
-    .lamp { position: absolute; top: 18px; inset-inline-end: 30px; font-size: 40px; animation: sw 5s ease-in-out infinite; transform-origin: top; } @keyframes sw { 50% { transform: rotate(6deg); } }
+type Tab = 'all' | 'disc' | 'cheap';
+/** Occasion offers: the store's real discounted products (or the merchant's picks) under an occasion ribbon, with tabs for biggest discount and lowest price, and the real saving in riyals. */
+export default class HilalOffers extends Smart {
+  @state() private prods: Prod[] = [];
+  @state() private tab: Tab = 'all';
+  @state() private loaded = false;
+  static styles = [Smart.base, css`
+    .rb { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: var(--o1); color: var(--o2); font-weight: 800; font-size: 13px; margin-bottom: 10px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .pc .rib { position: absolute; top: 12px; inset-inline-end: -34px; transform: rotate(45deg); background: var(--o1); color: var(--o2); font-size: 10.5px; font-weight: 800; padding: 4px 40px; z-index: 1; }
+    :host-context([dir=rtl]) .pc .rib { transform: rotate(-45deg); }
+    .save { font-size: 12.5px; font-weight: 700; color: #15803d; }
+    .more { text-align: center; margin-top: 22px; }
   `];
-  willUpdate(ch: Map<string, unknown>) { if (ch.has('config')) { const n = ++this.seq; this.list = null; products(this.config?.products).then((l) => { if (n === this.seq) this.list = l; }); } }
+  willUpdate(ch: Map<string, unknown>) {
+    if (ch.has('config')) smart(this.c.products, opt(this.c.auto_source, 'offers'), num(this.c.limit, 8)).then((r) => { this.prods = rank(r.items.filter((p) => !bool(this.c.hide_oos, true) || p.available), bool(this.c.personalize, true)); this.loaded = true; });
+  }
   render() {
-    const c = this.config ?? {}; const o = occ(c.occasion); const list = this.list ?? [];
-    const pct = (p: Prod) => (p.regular > p.price ? (p.regular - p.price) / p.regular : 0); const best = list.reduce<Prod | null>((b, p) => (pct(p) > (b ? pct(b) : 0) ? p : b), null);
-    const lamp = { lantern: '🏮', star: '🌙', palm: '🇸🇦', geo: '🏰', tag: '🏷️' }[o.orn];
-    return html`<div class="wrap"><section class="occ" style="--o-bg:${o.bg};--o-fg:${o.fg};--o-acc:${o.acc}"><span class="lamp" aria-hidden="true">${lamp}</span>
-      <div class="hd"><div><span class="eyebrow">✦ ${o.label}</span><h2 class="title">${localizedString(c.title) || 'عروض ' + o.label}</h2>${localizedString(c.subtitle) ? html`<p class="sub">${localizedString(c.subtitle)}</p>` : ''}</div></div>
-      <div class="grid">${this.list === null ? html`<div class="skel" style="height:320px"></div>` : list.map((p) => html`<div class=${p === best ? 'best' : ''}>${card(p, p === best ? 'أقوى عرض 🔥' : pct(p) ? `خصم ${Math.round(pct(p) * 100)}٪` : localizedString(c.ribbon))}</div>`)}</div></section></div>`;
+    const c = this.c; const p = pick(c); const cp = copy(p); const pal = palette(c, p);
+    if (!this.loaded) return this.shell(html`<div class="skel"></div>`);
+    if (!this.prods.length) return this.hints([t('لا توجد منتجات مخفّضة الآن؛ اختر منتجات يدوياً أو غيّر المصدر التلقائي.', 'No discounted products now; pick products or change the source.')]) || nothing;
+    let list = [...this.prods];
+    if (this.tab === 'disc') list.sort((a, b) => b.regular - b.price - (a.regular - a.price)); if (this.tab === 'cheap') list.sort((a, b) => a.price - b.price);
+    list = list.slice(0, num(c.limit, 8));
+    const lay = opt(c.layout, 'grid'); const rib = L(c.ribbon);
+    return this.shell(html`<div style=${`--o1:${pal[0]};--o2:${pal[1]}`}>
+      ${bool(c.tabs, true) ? html`<div class="tabs">${([['all', t('الكل', 'All')], ['disc', t('الأكبر خصماً', 'Biggest discount')], ['cheap', t('الأقل سعراً', 'Lowest price')]] as [Tab, string][]).map(([k, l]) => html`<button class="chip ${this.tab === k ? 'on' : ''}" @click=${() => (this.tab = k)}>${l}</button>`)}</div>` : ''}
+      <div class=${lay === 'rail' ? 'rail' : 'grid'} style=${`--cols:${num(c.cols, 4)};--mcols:${num(c.mcols, 2)}`}>${list.map((x) => html`<div style="position:relative;overflow:hidden;border-radius:var(--r)">${rib && x.discount ? html`<span class="rib" style="position:absolute;top:14px;inset-inline-end:-38px;transform:rotate(${document.documentElement.dir === 'ltr' ? 45 : -45}deg);background:var(--o1);color:var(--o2);font-size:10.5px;font-weight:800;padding:4px 44px;z-index:2">${rib}</span>` : ''}
+        ${this.card(x, { quick: bool(c.quick_add, true), badges: x.discount ? [html`<span class="bdg">-${x.discount}%</span>`] : [], extra: bool(c.show_saving, true) && x.regular > x.price ? html`<span class="save">${t('وفّرت', 'You save')} ${money(x.regular - x.price)}</span>` : '' })}</div>`)}</div>
+      ${L(c.button) ? html`<div class="more"><a class="btn" href=${String(c.link || '/')}>${L(c.button)}</a></div>` : ''}
+    </div>`, { eyebrow: L(c.eyebrow) || (cp.name ? `${cp.emoji} ${t(`عروض ${cp.name}`, `${cp.name} offers`)}` : t('عروض المواسم', 'Seasonal offers')), title: t('مختارات المناسبة', 'Occasion picks') });
   }
 }
