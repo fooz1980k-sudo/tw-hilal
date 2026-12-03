@@ -31,7 +31,7 @@ greeting = dict(title="هلال · بطاقة تهنئة تفاعلية", icon="
     T("from_label", "التوقيع", "فريق المتجر", mx=40), T("coupon", "كود الهدية (يظهر عند فتح الهدية)", ml=False, mx=30, ph="GIFT10"), T("gift_label", "نص زر الهدية", "افتح هديتك 🎁", mx=30), T("gift_text", "وصف الهدية", "خصم خاص لك ولمن تحب", mx=80),
     SW("share", "زر مشاركة البطاقة على واتساب", True), SW("copy_link", "زر نسخ الرابط", True), RADIO("paper", "ورق البطاقة", [("ivory", "عاجي"), ("rose", "وردي ناعم"), ("mint", "نعناعي"), ("sky", "سماوي")]),
     SW("stamp", "طابع المناسبة على البطاقة", True)] + DESIGN(theme="light", align="center"))
-offers = dict(title="هلال · عروض المناسبة", icon="sicon-discount", name="hilal-offers", fields=ENGINE() + [
+offers = dict(title="هلال · عروض المناسبة", icon="sicon-discount-coupon", name="hilal-offers", fields=ENGINE() + [
     T("eyebrow", f"السطر العلوي {AUTO}", "", mx=40, ph="عروض رمضان"), T("title", "العنوان", "مختارات المناسبة بأسعار تفرحك", mx=90), TA("subtitle", "الوصف", "خصومات حقيقية من متجرنا، مرتبة من الأكبر توفيراً", mx=220),
     T("ribbon", "شريط على البطاقات", "مختار للمناسبة", mx=30)] + SRC("offers", 8, 24) + [
     SW("tabs", "تبويبات: الكل / الأكبر خصماً / أقل سعراً", True), SW("show_saving", "إظهار التوفير بالريال", True), SW("quick_add", "زر إضافة سريعة", True),
